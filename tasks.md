@@ -19,199 +19,356 @@ admin сможет регестировать на /register
 
 
 
-🏗 1️⃣ Архитектура проекта — окончательная
-Стек технологий
-
+🏆 Финальный стек проекта
 Frontend
 
-React 18+
+Next.js 14 (App Router) – основной фреймворк
 
-React Router v6
+TypeScript – сквозная типизация
 
-Axios
+TanStack Query – работа с серверными данными и кэш
 
-Context API для auth state
+Zustand – глобальное состояние (auth)
+
+Axios – HTTP клиент
+
+Почему: современный подход, полный контроль над SPA + SSR, типизация на фронте.
 
 Backend
 
-FastAPI
+Next.js API Routes / App Router Server Actions – backend встроенный в Next.js
 
-SQLAlchemy + Alembic
+Drizzle ORM – ORM для PostgreSQL, полностью типизированная
+
+PostgreSQL – база данных
+
+JWT + bcrypt – авторизация и хранение паролей
+
+Почему:
+
+Полностью сквозной TypeScript → фронт + бэк в одном языке
+
+Drizzle ORM интегрируется с Next.js без проблем
+
+Легко масштабировать и добавлять middleware
+
+База данных
 
 PostgreSQL
 
-JWT (httpOnly cookie)
+Таблицы:
 
-Инфраструктура
+users
 
-Docker + Docker Compose
+id (UUID, PK)
 
-Migrations через Alembic
+email (VARCHAR, unique)
 
-🗄 2️⃣ База данных
-Таблица users
-Поле	Тип	Ограничение
-id	UUID	PRIMARY KEY
-email	VARCHAR	UNIQUE, NOT NULL
-hashed_password	VARCHAR	NOT NULL
-role	ENUM	'user', 'admin', DEFAULT 'user'
-created_at	TIMESTAMP	DEFAULT now()
+password_hash (VARCHAR)
 
-✅ Обеспечивает роли и уникальность email.
+role ("admin" | "user")
 
-Таблица products
-Поле	Тип	Ограничение
-id	UUID	PRIMARY KEY
-name	VARCHAR(255)	NOT NULL
-description	TEXT	NOT NULL
-price	NUMERIC(10,2)	NOT NULL
-stock	INTEGER	NOT NULL
-origin	VARCHAR(255)	NOT NULL
-image_url	TEXT	NOT NULL
-is_deleted	BOOLEAN	DEFAULT FALSE
-created_at	TIMESTAMP	DEFAULT now()
-updated_at	TIMESTAMP	DEFAULT now()
+created_at (TIMESTAMP)
 
-✅ Soft delete реализован через is_deleted.
+products
 
-🧩 3️⃣ Backend структура (production-ready)
-backend/
- ├── app/
- │   ├── main.py
- │   ├── core/
- │   │    ├── config.py
- │   │    ├── security.py          # bcrypt, JWT
- │   │    └── dependencies.py      # get_current_user/admin
- │   ├── db/
- │   │    ├── session.py
- │   │    └── base.py
- │   ├── models/
- │   │    ├── user.py
- │   │    └── product.py
- │   ├── schemas/
- │   │    ├── user.py
- │   │    └── product.py
- │   ├── crud/
- │   │    ├── user.py
- │   │    └── product.py
- │   ├── routers/
- │   │    ├── auth.py
- │   │    ├── products.py
- │   │    └── admin.py
- │   └── migrations/
- ├── Dockerfile
- └── docker-compose.yml
-🔐 4️⃣ Backend API контракт
+id (UUID, PK)
+
+image_url (TEXT)
+
+name (VARCHAR)
+
+description (TEXT)
+
+price (NUMERIC/Decimal)
+
+stock (INTEGER)
+
+origin (VARCHAR)
+
+is_deleted (BOOLEAN, default false)
+
+created_at, updated_at (TIMESTAMP)
+
+🔐 Backend API контракт
+
 Auth
-POST /auth/register   # регистрация admin/user
-POST /auth/login      # возвращает JWT httpOnly
-POST /auth/logout
-GET  /auth/me         # текущий пользователь
+
+POST /api/auth/register
+
+POST /api/auth/login
+
+GET /api/auth/me
+
+POST /api/auth/logout
+
 Products (публичные)
-GET /products?page=1&limit=20
-GET /products/{id}
-Admin (защищённые)
-POST   /admin/products
-PUT    /admin/products/{id}
-DELETE /admin/products/{id}  # soft delete
-🎨 5️⃣ Frontend структура
-frontend/
- ├── src/
- │   ├── main.jsx
- │   ├── app/
- │   │    └── router.jsx
- │   ├── pages/
- │   │    ├── Shop.jsx
- │   │    ├── ProductPage.jsx
- │   │    ├── Login.jsx
- │   │    ├── Register.jsx
- │   │    ├── AdminAdd.jsx
- │   │    └── AdminDelete.jsx
- │   ├── features/
- │   │    ├── auth/
- │   │    │    ├── AuthContext.jsx
- │   │    │    └── api.js
- │   │    └── products/
- │   │         └── api.js
- │   └── shared/
- │        ├── components/
- │        └── ui/
-🚀 6️⃣ Frontend маршруты
-Путь	Компонент	Доступ
-/shop	Shop.jsx	все пользователи
-/shop/:id	ProductPage.jsx	все пользователи
-/login	Login.jsx	не авторизованные
-/register	Register.jsx	не авторизованные
-/admin/product/add	AdminAdd.jsx	admin only
-/admin/product/delete	AdminDelete.jsx	admin only
 
-ProtectedRoute для админов
+GET /api/products?page=1&limit=20
 
-Проверка auth через backend → frontend только redirect UX
+GET /api/products/{id}
 
-🏁 7️⃣ Шаги реализации
-Этап 1 — Backend
+Admin (только admin)
 
-Создать FastAPI проект
+POST /api/admin/products/add
 
-Подключить PostgreSQL через SQLAlchemy
+DELETE /api/admin/products/{id}
 
-Создать модели User и Product
+🌐 Frontend маршруты (Next.js App Router)
+URL	Страница	Доступ
+/shop	список продуктов	все пользователи
+/shop/[id]	страница продукта	все пользователи
+/login	логин	неавторизованные
+/register	регистрация	неавторизованные
+/admin/product/add	добавить продукт	только admin
+/admin/product/delete	удалить продукт	только admin
+🏁 Порядок старта проекта
 
-Настроить Alembic и миграции
+Backend
 
-Реализовать bcrypt + JWT (security.py)
+Настроить PostgreSQL
 
-Сделать CRUD для Products
+Создать Drizzle ORM схемы для users и products
 
-Сделать auth (register/login/me/logout)
+Сделать API routes: auth + products + admin
 
-Настроить dependencies для admin check
+Проверить API через Postman или fetch
 
-Протестировать Swagger
+Frontend
 
-Этап 2 — Frontend
+Настроить Next.js App Router + TypeScript
 
-Создать React проект
+Подключить TanStack Query + Zustand
 
-Настроить роутинг через React Router
+Сделать страницы /shop, /shop/[id], /login, /register, /admin/...
 
-Сделать AuthContext (login/logout/me)
+Подключить API через axios и TanStack Query
 
-Сделать страницы /shop и /shop/:id (fetch GET /products)
+Тестирование полного цикла
 
-Сделать /login и /register (POST /auth/login/register)
+Register → Login → Add product → Delete product → Shop page
 
-Сделать /admin/product/add (POST /admin/products)
+✅ Итоговое решение:
 
-Сделать /admin/product/delete (GET + DELETE /admin/products/{id})
-
-Добавить ProtectedRoute для admin pages
-
-Этап 3 — Docker + запуск
-
-Написать Dockerfile для backend и frontend
-
-Написать docker-compose.yml (backend + db + frontend)
-
-Запустить, проверить миграции
-
-Проверить работу всего цикла: register → login → add/delete product → shop page
-
-💎 8️⃣ Ключевые правила
-
-JWT хранить только в httpOnly cookie
-
-Пароли хранить через bcrypt
-
-Admin check всегда на backend
-
-Цена = Decimal (NUMERIC), stock = integer
-
-Soft delete → is_deleted = true
-
-Пагинация для GET /products
+Проект полностью на Next.js + TypeScript, с backend через API Routes + Drizzle ORM для PostgreSQL, с авторизацией через JWT и bcrypt, frontend с TanStack Query и Zustand.
 
 
 
 
+my-shop-project/
+├── package.json
+├── tsconfig.json
+├── next.config.js
+├── db/
+│    ├── client.ts          # Подключение к PostgreSQL через Drizzle ORM
+│    └── schema.ts          # Drizzle ORM схемы: User и Product
+├── lib/
+│    ├── auth.ts            # bcrypt + JWT функции
+│    ├── middleware.ts      # проверка auth/admin
+│    ├── api.ts             # axios wrapper для запросов
+│    └── store.ts           # Zustand store для глобального auth state
+├── providers/
+│    └── ReactQueryProvider.tsx  # TanStack Query Provider
+├── app/
+│    ├── layout.tsx         # глобальный layout (header/footer)
+│    ├── page.tsx           # главная страница
+│    ├── shop/
+│    │    ├── page.tsx      # список продуктов
+│    │    └── [id]/page.tsx # страница продукта
+│    ├── login/page.tsx
+│    ├── register/page.tsx
+│    └── admin/product/
+│         ├── add/page.tsx
+│         └── delete/page.tsx
+│
+├── app/api/
+│    ├── auth/
+│    │     ├── register/route.ts
+│    │     ├── login/route.ts
+│    │     ├── me/route.ts
+│    │     └── logout/route.ts
+│    ├── products/
+│    │     ├── route.ts         # GET /products
+│    │     └── [id]/route.ts    # GET /products/{id}
+│    └── admin/
+│          └── products/
+│                ├── add/route.ts       # POST /admin/products/add
+│                └── [id]/route.ts      # DELETE /admin/products/{id}
+
+
+
+
+📁 Корень проекта
+
+package.json – хранит зависимости проекта, скрипты (dev, build, start) и метаданные.
+
+tsconfig.json – конфигурация TypeScript (типизация, пути, strict режимы).
+
+next.config.js – настройки Next.js (например, поддержка env, rewrites, image domains).
+
+📁 db/ – работа с базой данных
+
+client.ts
+
+Создаёт подключение к PostgreSQL через Drizzle ORM.
+
+Экспортирует объект db, который используется во всех API routes для запросов.
+
+Пример: const products = await db.select().from(productsTable)
+
+schema.ts
+
+Здесь описаны Drizzle ORM схемы таблиц User и Product.
+
+Определяет типы полей: UUID, Decimal, Boolean, Timestamp.
+
+Эти схемы нужны Drizzle для правильного SQL и типизации.
+
+📁 lib/ – вспомогательные функции
+
+auth.ts
+
+Хранит функции для:
+
+Хэширования пароля (bcrypt)
+
+Генерации JWT
+
+Верификации JWT
+
+Используется в API routes для регистрации и логина.
+
+middleware.ts
+
+Проверка токена JWT и роли пользователя (admin).
+
+Защищает маршруты /admin/... → редиректит если не admin.
+
+api.ts
+
+Axios wrapper для фронтенда.
+
+Позволяет делать запросы к backend, автоматически добавляя токен, базовый URL и обработку ошибок.
+
+store.ts
+
+Zustand store для глобального состояния.
+
+Хранит текущего пользователя, токен, статус авторизации.
+
+Используется на frontend, чтобы не дергать API каждый раз для /auth/me.
+
+📁 providers/
+
+ReactQueryProvider.tsx
+
+Оборачивает приложение в TanStack Query Provider.
+
+Управляет кэшированием данных, автоматическим refetch, и state для API запросов.
+
+📁 app/ – frontend страницы и layout
+
+layout.tsx
+
+Глобальный layout для всех страниц.
+
+Может содержать header, footer, общую стилизацию и обертку для TanStack Query Provider.
+
+page.tsx
+
+Главная страница / (может быть лендинг или редирект на /shop).
+
+shop/page.tsx
+
+Страница /shop, показывает список продуктов.
+
+Подключается к API /api/products?page=1&limit=20.
+
+shop/[id]/page.tsx
+
+Страница /shop/{id}, показывает детальную информацию о продукте.
+
+Подключается к API /api/products/{id}.
+
+login/page.tsx
+
+Страница /login.
+
+Форма логина → POST /api/auth/login.
+
+После успешного входа обновляет Zustand store и делает редирект.
+
+register/page.tsx
+
+Страница /register.
+
+Форма регистрации → POST /api/auth/register.
+
+Позволяет создать нового пользователя (или admin, если планируем).
+
+admin/product/add/page.tsx
+
+Страница /admin/product/add.
+
+Форма добавления продукта → POST /api/admin/products/add.
+
+Поля: image_url, name, description, price, stock, origin.
+
+admin/product/delete/page.tsx
+
+Страница /admin/product/delete.
+
+Список продуктов с кнопкой DELETE.
+
+Вызывает API /api/admin/products/{id} → soft delete через is_deleted = true.
+
+📁 app/api/ – backend API routes
+auth/
+
+register/route.ts → POST /api/auth/register
+
+Создаёт нового пользователя, хэширует пароль.
+
+login/route.ts → POST /api/auth/login
+
+Проверяет email + пароль, возвращает JWT.
+
+me/route.ts → GET /api/auth/me
+
+Возвращает текущего пользователя по токену.
+
+logout/route.ts → POST /api/auth/logout
+
+Удаляет токен или делает frontend “выход”.
+
+products/
+
+route.ts → GET /api/products?page=1&limit=20
+
+Возвращает список всех продуктов (только name и image_url)
+
+[id]/route.ts → GET /api/products/{id}
+
+Возвращает все поля продукта: name, image_url, description, price, stock, origin.
+
+admin/products/
+
+add/route.ts → POST /api/admin/products/add
+
+Добавляет новый продукт в БД, проверяет admin через middleware.
+
+[id]/route.ts → DELETE /api/admin/products/{id}
+
+Soft delete продукта (ставит is_deleted = true), проверка admin через middleware.
+
+💡 Итог:
+
+Frontend → страницы, UI, формы, TanStack Query + Zustand
+
+Backend → API routes внутри Next.js (app/api/...)
+
+db/ → Drizzle ORM схемы и подключение
+
+lib/ → auth, middleware, api wrapper, Zustand store
+
+providers/ → обертка для TanStack Query
